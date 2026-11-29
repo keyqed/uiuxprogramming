@@ -76,3 +76,41 @@ body :is(a[href],button,input,select,textarea,summary,[tabindex="0"]):focus-visi
 }
 
 :root[data-theme="light"] body[data-page="home"] #message.is-error {color:#9A203C}
+
+.guide-accordion {
+  display:grid;
+  gap:14px;
+  margin-block:20px;
+}
+
+.guide-panel {
+  background:var(--surface);
+}
+
+.guide-panel summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:44px;
+  padding:10px 16px;
+  font-weight:700;
+  list-style:none;
+  cursor:pointer;
+}
+
+.guide-panel summary::-webkit-details-marker {display:none}
+
+.guide-panel summary::after {
+  content:"";
+  width:8px;
+  height:8px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+  margin-inline-end:3px;
+}
+
+.guide-panel[open] summary::after {transform:rotate(225deg)}
+.guide-panel[open] summary {background:var(--surface-selected);border-radius:6px 6px 0 0}
+.guide-panel p {margin:0;padding:12px 16px 14px;color:var(--text)}

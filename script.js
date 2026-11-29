@@ -1128,7 +1128,7 @@ function updateSettingsLabel() {
   function card(service,ranks) {
     const rank=ranks[service.id];
     const fact=(key,label,base,cls)=>service[key]!=='unknown'?`<span class="row-fact ${cls}" data-label="${escape(t(label))}">${status(key==='redirect_ads'?'ads':key,service[key],label)}</span>`:`<span class="row-fact ${cls}" aria-hidden="true"></span>`;
-    return `<li class="service-row" data-id="${escape(service.id)}"><div class="row-rank">${rank?`<span>${rank}</span>`:icon('link')}</div><div class="row-brand"><a class="service-name" data-details="${escape(service.id)}" href="?service=${escape(service.id)}">${escape(service.name)}</a><span class="service-domain">${escape(service.domain)}</span></div><div class="row-facts">${fact('pricing','pricing','pricing_','fact-pricing')}${fact('login','login','login_','fact-login')}${fact('redirect_ads','adsShort','ads_','fact-ads')}</div>${voteButton(service)}${visitButton(service)}</li>`;
+    return `<li class="service-row" data-id="${escape(service.id)}"><div class="row-rank">${rank?`<span>${rank}</span>`:icon('link')}</div><div class="row-brand"><a class="service-name" aria-haspopup="dialog" aria-controls="detailsDialog" data-details="${escape(service.id)}" href="?service=${escape(service.id)}">${escape(service.name)}</a><span class="service-domain">${escape(service.domain)}</span></div><div class="row-facts">${fact('pricing','pricing','pricing_','fact-pricing')}${fact('login','login','login_','fact-login')}${fact('redirect_ads','adsShort','ads_','fact-ads')}</div>${voteButton(service)}${visitButton(service)}</li>`;
   }
   function renderFilters() {
     const f=state.filters,entries=[];
@@ -1304,13 +1304,22 @@ function updateSettingsLabel() {
   function syncModalState() {
     document.documentElement.classList.toggle('modal-open',!!pageBody.querySelector('dialog[open]'));
   }
-  function openDialog(id) {
-    const dialog=$(id);if (!dialog || dialog.open) return;
+  const dialogOpeners = new WeakMap();
+
+  function openDialog(id, opener) {
+    const dialog = $(id);
+    if (!dialog || dialog.open) return;
     closeChoices();
-    if (id==='filterDialog') fillFilterForm(state.filters);
-    dialog.showModal();syncModalState();
+    if (id === 'filterDialog') fillFilterForm(state.filters);
+    const heading = $(dialog.getAttribute('aria-labelledby'));
+    const fallback = id === 'detailsDialog' ? $('serviceSearch') : document.activeElement;
+    dialogOpeners.set(dialog, opener ?? fallback);
+    dialog.showModal();
+    heading?.focus({preventScroll:true});
+    syncModalState();
   }
-  function openDetails(id) {
+
+  function openDetails(id, opener) {
     const service=getService(id);if (!service) return;
     $('detailBrand').innerHTML=`<div><h2 id="detailTitle" tabindex="-1">${escape(service.name)}</h2><p>${escape(service.domain)}</p></div>`;
     const fields=[['pricing','pricing','payments'],['login','login','person'],['siteAds','site_ads','web'],['redirectAds','redirect_ads','ad_units'],['region','region','public']];
@@ -1322,7 +1331,7 @@ function updateSettingsLabel() {
     const features=service.features.length?`<div class="detail-feature-row"><span class="detail-label">${icon('extension')}${escape(t('features'))}</span><div class="detail-features">${service.features.map(key=>detailValue(featureIcons[key],t('feature_'+key),'detail-feature')).join('')}</div></div>`:'';
     $('detailBody').innerHTML=`<dl class="detail-table">${rows.join('')}</dl>${features}`;
     $('detailActions').innerHTML=voteButton(service)+visitButton(service,true);updateVotes();
-    const url=new URL(location.href);url.searchParams.set('service',id);history.replaceState(history.state,'',url);window.llnkNavigation?.remember();openDialog('detailsDialog');$('detailTitle').focus({preventScroll:true});
+    const url=new URL(location.href);url.searchParams.set('service',id);history.replaceState(history.state,'',url);window.llnkNavigation?.remember();openDialog('detailsDialog',opener);
   }
   async function api(payload) {
     return window.ringklDirectoryStore.request(payload, boot);
@@ -1359,8 +1368,8 @@ function updateSettingsLabel() {
     if (target.closest('[data-reset-filters]')) {state.filters=defaults();state.visible=12;render();$('filterToggle').focus({preventScroll:true});return;}
     const visit=target.closest('[data-visit]');if (visit) {trackVisit(visit.dataset.visit);return;}
     const voteNode=target.closest('[data-vote]');if (voteNode) {vote(voteNode.dataset.vote);return;}
-    const details=target.closest('[data-details]');if (details) {event.preventDefault();openDetails(details.dataset.details);return;}
-    const dialog=target.closest('[data-dialog]');if (dialog) {openDialog(dialog.dataset.dialog);return;}
+    const details=target.closest('[data-details]');if (details) {event.preventDefault();openDetails(details.dataset.details,details);return;}
+    const dialog=target.closest('[data-dialog]');if (dialog) {openDialog(dialog.dataset.dialog,dialog);return;}
     if (target.closest('[data-close]')) {target.closest('dialog')?.close();return;}
     const sort=target.closest('[data-sort]');if (sort && choice) {state.sort=sort.dataset.sort;state.visible=12;render();closeChoice(choice,true);return;}
     const category=target.closest('[data-category]');if (category) {state.category=category.dataset.category;state.visible=12;render();if (choice) closeChoice(choice,true);return;}
@@ -1374,12 +1383,29 @@ function updateSettingsLabel() {
     const remove=target.closest('[data-remove-filter]');if (remove) {const key=remove.dataset.removeFilter;if (key==='features') state.filters.features=state.filters.features.filter(value=>value!==remove.dataset.value);else state.filters[key]='';state.visible=12;render();$('filterToggle').focus({preventScroll:true});return;}
     if (target.closest('[data-reset]')) {clearAll();$('filterToggle').focus({preventScroll:true});return;}
     const language=target.closest('[data-language]');if (language) {event.preventDefault();window.llnkPreferences.setLanguage(language.dataset.language);return;}
-    const serviceCard=target.closest('.service-row');if (serviceCard && !target.closest('button,a,input,select')) openDetails(serviceCard.dataset.id);
+    const serviceCard=target.closest('.service-row');if (serviceCard && !target.closest('button,a,input,select')) openDetails(serviceCard.dataset.id,serviceCard.querySelector('[data-details]'));
   });
   activeListen(document,'auxclick',event=>{const link=event.target instanceof Element?event.target.closest('[data-visit]'):null;if (event.button===1 && link) trackVisit(link.dataset.visit);});
   for (const dialog of pageBody.querySelectorAll('dialog')) {
     dialog.addEventListener('click',event=>{if (event.target!==dialog) return;const r=dialog.getBoundingClientRect();if (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) dialog.close();});
-    dialog.addEventListener('close',()=>{closeChoices();syncModalState();if (dialog.id==='detailsDialog') {const url=new URL(location.href);url.searchParams.delete('service');history.replaceState(history.state,'',url);window.llnkNavigation?.remember();}});
+    dialog.addEventListener('close', () => {
+      const opener = dialogOpeners.get(dialog);
+      dialogOpeners.delete(dialog);
+      closeChoices();
+      syncModalState();
+      if (dialog.id === 'detailsDialog') {
+        const url = new URL(location.href);
+        url.searchParams.delete('service');
+        history.replaceState(history.state, '', url);
+        window.llnkNavigation?.remember();
+      }
+      if (pageBody === document.body && !pageBody.querySelector('dialog[open]')) {
+        const serviceId = opener?.dataset.details;
+        const returnTo = opener?.isConnected ? opener :
+          (serviceId && $('serviceGrid').querySelector(`[data-details="${CSS.escape(serviceId)}"]`)) || $('serviceSearch');
+        returnTo?.focus({preventScroll:true});
+      }
+    });
   }
   $('serviceSearch').value=state.query;
   $('serviceSearch').addEventListener('input',event=>{state.query=event.target.value.slice(0,80);state.visible=12;render();});

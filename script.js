@@ -74,7 +74,7 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   const fields = ['reportName', 'reportUrl', 'reportCurrent', 'reportNote'].map($);
   const touched = new Set();
   const text = lang === 'en' ? {
-    required: 'Required', name: '2–80 characters', note: '10–500 characters',
+    required: 'Required', name: '2-80 characters', note: '10-500 characters',
     url: 'Use an HTTP(S) URL', credentials: 'Remove login details',
     valid: 'Valid', fix: 'Check fields', saving: 'Saving', save: 'Save',
     saved: 'Saved locally', failed: 'Not saved', done: 'Saved', retry: 'Retry', storage: 'Check storage',
@@ -520,6 +520,56 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   let requestVersion = 0;
   let activeRequest = null;
   let flowState = 'editing';
+  const draftKey = 'ringkl:' + new URL('./', document.currentScript.src).pathname + ':link-draft-v1';
+  const validOptions = Object.fromEntries(optionGroups.map(group => [
+    group.dataset.setting, [...group.querySelectorAll('[data-value]')].map(button => Number(button.dataset.value))
+  ]));
+
+  function clearLinkDraft() {
+    try { sessionStorage.removeItem(draftKey); } catch (_) {}
+  }
+
+  function saveLinkDraft(stage = 'editing') {
+    if (flowState === 'complete') return;
+    if (stage === 'editing' && !input.value && !linkOptions.expires_in && !linkOptions.max_uses) {
+      clearLinkDraft();
+      return;
+    }
+    const entry = {stage, url: input.value, options: linkOptions};
+    if (stage === 'settings') entry.draftOptions = draftOptions;
+    try { sessionStorage.setItem(draftKey, JSON.stringify(entry)); } catch (_) {}
+  }
+
+  function readDraftOptions(options) {
+    return Object.fromEntries(Object.entries(validOptions).map(([key, values]) => [
+      key, values.includes(options?.[key]) ? options[key] : 0
+    ]));
+  }
+
+  function restoreLinkDraft() {
+    let entry;
+    try { entry = JSON.parse(sessionStorage.getItem(draftKey)); } catch (_) { clearLinkDraft(); }
+    if (!entry || typeof entry.url !== 'string') return;
+    input.value = entry.url.slice(0, input.maxLength);
+    linkOptions = readDraftOptions(entry.options);
+    draftOptions = {...linkOptions};
+    updateSettingsState();
+    restartButton.hidden = !(input.value || linkOptions.expires_in || linkOptions.max_uses);
+    setMessage('draftRestored');
+    if (entry.stage === 'settings') {
+      draftOptions = readDraftOptions(entry.draftOptions);
+      paintOptions();
+      document.getElementById('settingsRestoreNotice').hidden = false;
+      settingsDialog.setAttribute('aria-describedby', 'settingsRestoreNotice');
+      settingsDialog.showModal();
+      return;
+    }
+    if (entry.stage === 'review') {
+      let url;
+      try { url = validatedUrl(); } catch (_) { saveLinkDraft(); }
+      if (url) openReview(url, true);
+    }
+  }
   function setFlowState(value) {
     flowState = value;
     scene.dataset.flowState = value;
@@ -567,11 +617,13 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     settingsButton.classList.remove('is-configured');
     updateSettingsLabel();
     restartButton.hidden = true;
+    clearLinkDraft();
     input.focus();
   });
   function finishReview() {
     reviewSnapshot = null;
     setFlowState('editing');
+    saveLinkDraft();
     if (document.body === pageBody) input.focus();
   }
   const returnToInput = () => { reviewDialog.close('edit'); finishReview(); };
@@ -580,9 +632,7 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   document.getElementById('editLink').addEventListener('click', returnToInput);
   reviewDialog.addEventListener('close', () => {
     if (flowState !== 'review' || reviewDialog.open) return;
-    reviewSnapshot = null;
-    setFlowState('editing');
-    if (document.body === pageBody) input.focus();
+    finishReview();
   });
   setFlowState('editing');
   function paintOptions() {
@@ -598,6 +648,7 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
       button.addEventListener('click', () => {
         draftOptions[group.dataset.setting] = Number(button.dataset.value);
         paintOptions();
+        saveLinkDraft('settings');
       });
       button.addEventListener('keydown', event => {
         if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
@@ -611,19 +662,29 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   settingsButton.addEventListener('click', () => {
     draftOptions = {...linkOptions};
     paintOptions();
+    document.getElementById('settingsRestoreNotice').hidden = true;
+    settingsDialog.removeAttribute('aria-describedby');
     settingsDialog.showModal();
+    saveLinkDraft('settings');
   });
   document.getElementById('closeLinkSettings').addEventListener('click', () => settingsDialog.close());
   document.getElementById('applyLinkSettings').addEventListener('click', () => {
     const changed = Object.keys(linkOptions).some(key => linkOptions[key] !== draftOptions[key]);
     linkOptions = {...draftOptions};
     if (changed) invalidateResult();
-    settingsButton.classList.toggle('is-configured', Boolean(linkOptions.expires_in || linkOptions.max_uses));
-    updateSettingsLabel();
+    updateSettingsState();
     settingsDialog.close();
   });
-  settingsDialog.addEventListener('close', () => settingsButton.focus());
-function updateSettingsLabel() {
+  settingsDialog.addEventListener('close', () => {
+    if (settingsDialog.open) return;
+    saveLinkDraft();
+    if (document.body === pageBody) settingsButton.focus();
+  });
+  function updateSettingsState() {
+    settingsButton.classList.toggle('is-configured', Boolean(linkOptions.expires_in || linkOptions.max_uses));
+    updateSettingsLabel();
+  }
+  function updateSettingsLabel() {
     const configured = Boolean(linkOptions.expires_in || linkOptions.max_uses);
     const labels = optionGroups.map(group => group.querySelector('[data-value="' + linkOptions[group.dataset.setting] + '"]').textContent);
     settingsButton.title = t('settings') + (configured ? ': ' + labels.join(', ') : '');
@@ -743,10 +804,21 @@ function updateSettingsLabel() {
     }, 1200);
   }
 
+  function openReview(url, restored = false) {
+    reviewSnapshot = {url, options: {...linkOptions}, version: requestVersion};
+    document.getElementById('reviewRestoreNotice').hidden = !restored;
+    reviewDialog.setAttribute('aria-describedby', restored ? 'linkReviewHint reviewRestoreNotice' : 'linkReviewHint');
+    paintReview();
+    setFlowState('review');
+    reviewDialog.showModal();
+    saveLinkDraft('review');
+  }
+
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (submit.disabled || reviewDialog.open) return;
     invalidateResult();
+    saveLinkDraft();
     restartButton.hidden = false;
     if (Date.now() < retryUntil) { setMessage('retryAfter', true); return; }
     let targetUrl;
@@ -757,10 +829,7 @@ function updateSettingsLabel() {
       input.focus();
       return;
     }
-    reviewSnapshot = {url: targetUrl, options: {...linkOptions}, version: requestVersion};
-    paintReview();
-    setFlowState('review');
-    reviewDialog.showModal();
+    openReview(targetUrl);
   });
 
   confirmButton.addEventListener('click', async () => {
@@ -775,6 +844,7 @@ function updateSettingsLabel() {
     }
     if (Date.now() < retryUntil) { setMessage('retryAfter', true); reviewDialog.close('edit'); return; }
     setFlowState('creating');
+    saveLinkDraft();
     setBusy(true);
     reviewDialog.close('confirm');
     reviewSnapshot = null;
@@ -814,6 +884,7 @@ function updateSettingsLabel() {
       link.textContent = parsedResult.href;
       result.classList.add('show');
       setFlowState('complete');
+      clearLinkDraft();
       setMessage('created');
       try {
         await copyText(parsedResult.href);
@@ -838,7 +909,11 @@ function updateSettingsLabel() {
     }
   });
 
-  input.addEventListener('input', invalidateResult);
+  input.addEventListener('input', () => {
+    invalidateResult();
+    saveLinkDraft();
+  });
+  restoreLinkDraft();
 
   copy.addEventListener('click', async () => {
     const text = link.textContent;
@@ -1127,8 +1202,11 @@ function updateSettingsLabel() {
   }
   function card(service,ranks) {
     const rank=ranks[service.id];
+    const loginNote = state.filters.login === 'no-account'
+      ? `<span class="row-login-note">${escape(t('noAccount_' + service.login))}</span>`
+      : '';
     const fact=(key,label,base,cls)=>service[key]!=='unknown'?`<span class="row-fact ${cls}" data-label="${escape(t(label))}">${status(key==='redirect_ads'?'ads':key,service[key],label)}</span>`:`<span class="row-fact ${cls}" aria-hidden="true"></span>`;
-    return `<li class="service-row" data-id="${escape(service.id)}"><div class="row-rank">${rank?`<span>${rank}</span>`:icon('link')}</div><div class="row-brand"><a class="service-name" aria-haspopup="dialog" aria-controls="detailsDialog" data-details="${escape(service.id)}" href="?service=${escape(service.id)}">${escape(service.name)}</a><span class="service-domain">${escape(service.domain)}</span></div><div class="row-facts">${fact('pricing','pricing','pricing_','fact-pricing')}${fact('login','login','login_','fact-login')}${fact('redirect_ads','adsShort','ads_','fact-ads')}</div>${voteButton(service)}${visitButton(service)}</li>`;
+    return `<li class="service-row" data-id="${escape(service.id)}"><div class="row-rank">${rank?`<span>${rank}</span>`:icon('link')}</div><div class="row-brand"><a class="service-name" aria-haspopup="dialog" aria-controls="detailsDialog" data-details="${escape(service.id)}" href="?service=${escape(service.id)}">${escape(service.name)}</a><span class="service-domain">${escape(service.domain)}</span>${loginNote}</div><div class="row-facts">${fact('pricing','pricing','pricing_','fact-pricing')}${fact('login','login','login_','fact-login')}${fact('redirect_ads','adsShort','ads_','fact-ads')}</div>${voteButton(service)}${visitButton(service)}</li>`;
   }
   function renderFilters() {
     const f=state.filters,entries=[];
@@ -1325,7 +1403,10 @@ function updateSettingsLabel() {
     const fields=[['pricing','pricing','payments'],['login','login','person'],['siteAds','site_ads','web'],['redirectAds','redirect_ads','ad_units'],['region','region','public']];
     const rows=fields.filter(([,key])=>service[key]!=='unknown').map(([label,key,glyph])=>{
       const kind=key==='pricing'?'pricing':key==='login'?'login':key==='region'?'region':'ads';
-      return `<div><dt>${icon(glyph)}${escape(t(label))}</dt><dd>${detailValue(null,t(kind+'_'+service[key]))}</dd></div>`;
+      const value = key === 'login' && service.login === 'optional'
+        ? t('login_optional') + ' (' + t('noAccount_optional') + ')'
+        : t(kind + '_' + service[key]);
+      return `<div><dt>${icon(glyph)}${escape(t(label))}</dt><dd>${detailValue(null,value)}</dd></div>`;
     });
     if (service.languages.length) rows.push(`<div><dt>${icon('translate')}${escape(t('languages'))}</dt><dd>${detailValue(null,service.languages.join(', '))}</dd></div>`);
     const features=service.features.length?`<div class="detail-feature-row"><span class="detail-label">${icon('extension')}${escape(t('features'))}</span><div class="detail-features">${service.features.map(key=>detailValue(featureIcons[key],t('feature_'+key),'detail-feature')).join('')}</div></div>`:'';

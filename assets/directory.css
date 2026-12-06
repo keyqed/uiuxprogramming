@@ -155,6 +155,7 @@ main{padding-bottom:40px}
 .service-name{font-size:15px;font-weight:750;line-height:1.3;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
 .service-name:hover{text-decoration:underline;text-underline-offset:4px}
 .service-domain{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.row-login-note{font-size:12px;line-height:1.4}
 .row-facts{display:contents}
 .row-fact{display:flex;align-items:center;justify-content:center;min-width:0}
 .fact-indicator{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;color:var(--muted);cursor:help;border-radius:4px;vertical-align:middle}

@@ -351,7 +351,9 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
       const parsed = new DOMParser().parseFromString(await response.text(),'text/html');
       for (const element of parsed.querySelectorAll('link[href], script[src], img[src], a[href]')) {
         const attr = element.hasAttribute('src') ? 'src' : 'href';
-        element.setAttribute(attr, new URL(element.getAttribute(attr), requestUrl).href);
+        const target = element.getAttribute(attr);
+        if (element.matches('a') && target.startsWith('#')) continue;
+        element.setAttribute(attr, new URL(target, requestUrl).href);
       }
       if (parsed.body.dataset.page !== view) throw new Error('Unexpected page');
       const preload = [...parsed.querySelectorAll('link[rel="stylesheet"]')].map(source => new Promise((resolve,reject) => {
@@ -381,6 +383,7 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     for (const attr of [...document.documentElement.attributes]) document.documentElement.removeAttribute(attr.name);
     for (const [name,value] of page.attributes) document.documentElement.setAttribute(name,value);
     if (page.view === 'home') for (const node of coffeeNodes) page.body.append(node);
+    if (page.view === 'directory' && !page.initialized) page.body.hidden = true;
     document.body.replaceWith(page.body);
     window.llnkPreferences.applyTheme();
     if (!page.initialized) {
@@ -388,8 +391,12 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
         const src = new URL(script.src);
         return src.origin === location.origin && src.pathname === new URL('script.js', homeUrl).pathname;
       });
-      for (const script of scripts) await loadScript(script);
-      page.initialized = true;
+      try {
+        for (const script of scripts) await loadScript(script);
+        page.initialized = true;
+      } finally {
+        page.body.hidden = false;
+      }
     }
     window.scrollTo({top:page.view === 'home' ? 0 : page.scroll,behavior:'instant'});
     notify();
@@ -1489,13 +1496,32 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     });
   }
   $('serviceSearch').value=state.query;
-  $('serviceSearch').addEventListener('input',event=>{state.query=event.target.value.slice(0,80);state.visible=12;render();});
+  function showSearchResults() {
+    if (location.hash !== '#guide') return;
+    const url = new URL(location.href);
+    url.hash = 'catalog';
+    history.replaceState(history.state, '', url);
+    window.ringklInitNavigation();
+  }
+  $('serviceSearch').addEventListener('input', event => {
+    state.query = event.target.value.slice(0, 80);
+    state.visible = 12;
+    if (state.query.trim()) showSearchResults();
+    render();
+  });
   $('clearSearch').addEventListener('click',()=>{state.query='';$('serviceSearch').value='';state.visible=12;render();$('serviceSearch').focus({preventScroll:true});});
   activeListen(window,'scroll',queueAutoLoad,{passive:true});
   activeListen(window,'resize',queueAutoLoad,{passive:true});
   if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))queueAutoLoad();},{rootMargin:'240px 0px'});observer.observe($('loadSentinel'));}
   $('filterForm').addEventListener('change',updateFilterDraft);
-  $('filterForm').addEventListener('submit',event=>{event.preventDefault();state.filters=readFilterDraft();state.visible=12;$('filterDialog').close();render();});
+  $('filterForm').addEventListener('submit', event => {
+    event.preventDefault();
+    state.filters = readFilterDraft();
+    state.visible = 12;
+    $('filterDialog').close();
+    showSearchResults();
+    render();
+  });
   $('resetDraft').addEventListener('click',()=>{closeChoices();fillFilterForm(defaults());});
   $('refreshStats').addEventListener('click',async event=>{
     const button=event.currentTarget;button.disabled=true;button.classList.add('is-loading');

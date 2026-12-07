@@ -396,3 +396,13 @@ body[data-page=directory] #bmc-wbtn{display:none!important}
 @keyframes report-spin{to{transform:rotate(360deg)}}
 @media(max-width:520px){#reportDialog{width:calc(100% - 24px);max-width:calc(100% - 24px);max-height:calc(100dvh - 24px)}#reportDialog .dialog-heading{padding:16px 18px}#reportDialog .dialog-heading h2{font-size:16px}#reportForm .dialog-scroll{padding:18px;gap:17px}#reportForm .report-footer{padding:16px 18px 20px;gap:10px;grid-template-columns:42px 1fr minmax(112px,1.05fr)}#reportForm .report-control textarea{height:80px}}
 @media(prefers-reduced-motion:reduce){#reportForm .is-loading .icon{animation:none}}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .header-search .clear-search {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+}

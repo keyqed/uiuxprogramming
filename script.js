@@ -1209,11 +1209,12 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   }
   function card(service,ranks) {
     const rank=ranks[service.id];
-    const loginNote = state.filters.login === 'no-account'
-      ? `<span class="row-login-note">${escape(t('noAccount_' + service.login))}</span>`
+    const loginNoteId = state.filters.login === 'no-account' ? 'login-note-' + service.id : '';
+    const loginNote = loginNoteId
+      ? `<span class="row-login-note" id="${escape(loginNoteId)}">${escape(t('rowLogin_' + service.login))}</span>`
       : '';
     const fact=(key,label,base,cls)=>service[key]!=='unknown'?`<span class="row-fact ${cls}" data-label="${escape(t(label))}">${status(key==='redirect_ads'?'ads':key,service[key],label)}</span>`:`<span class="row-fact ${cls}" aria-hidden="true"></span>`;
-    return `<li class="service-row" data-id="${escape(service.id)}"><div class="row-rank">${rank?`<span>${rank}</span>`:icon('link')}</div><div class="row-brand"><a class="service-name" aria-haspopup="dialog" aria-controls="detailsDialog" data-details="${escape(service.id)}" href="?service=${escape(service.id)}">${escape(service.name)}</a><span class="service-domain">${escape(service.domain)}</span>${loginNote}</div><div class="row-facts">${fact('pricing','pricing','pricing_','fact-pricing')}${fact('login','login','login_','fact-login')}${fact('redirect_ads','adsShort','ads_','fact-ads')}</div>${voteButton(service)}${visitButton(service)}</li>`;
+    return `<li class="service-row" data-id="${escape(service.id)}"><div class="row-rank">${rank?`<span>${rank}</span>`:icon('link')}</div><div class="row-brand"><a class="service-name"${loginNoteId ? ` aria-describedby="${escape(loginNoteId)}"` : ''} aria-haspopup="dialog" aria-controls="detailsDialog" data-details="${escape(service.id)}" href="?service=${escape(service.id)}">${escape(service.name)}</a><span class="service-domain">${escape(service.domain)}</span>${loginNote}</div><div class="row-facts">${fact('pricing','pricing','pricing_','fact-pricing')}${fact('login','login','login_','fact-login')}${fact('redirect_ads','adsShort','ads_','fact-ads')}</div>${voteButton(service)}${visitButton(service)}</li>`;
   }
   function renderFilters() {
     const f=state.filters,entries=[];

@@ -1475,6 +1475,25 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     const serviceCard=target.closest('.service-row');if (serviceCard && !target.closest('button,a,input,select')) openDetails(serviceCard.dataset.id,serviceCard.querySelector('[data-details]'));
   });
   activeListen(document,'auxclick',event=>{const link=event.target instanceof Element?event.target.closest('[data-visit]'):null;if (event.button===1 && link) trackVisit(link.dataset.visit);});
+  $('detailsDialog').addEventListener('keydown', event => {
+    const dialog = event.currentTarget;
+    if (event.key !== 'Tab' || !dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    const controls = Array.from(dialog.querySelectorAll('button, a[href], [tabindex]')).filter(element =>
+      element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[inert], [aria-disabled="true"]') &&
+      element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible'
+    );
+    if (!controls.length) return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    const current = document.activeElement;
+    if (event.shiftKey && (current === first || current === $('detailTitle'))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && current === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
   for (const dialog of pageBody.querySelectorAll('dialog')) {
     dialog.addEventListener('click',event=>{if (event.target!==dialog) return;const r=dialog.getBoundingClientRect();if (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) dialog.close();});
     dialog.addEventListener('close', () => {

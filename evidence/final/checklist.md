@@ -47,7 +47,9 @@ GitHub Pages 공개본에서도 대표 과업과 제출용 주소를 확인했�
 
 ### 언어를 바꿨을 때
 
-영어로 [Zero Width Shortener 상세 창](https://keyqed.github.io/uiuxprogramming/shortener/?lang=en&sort=name&login=no-account&service=zws#catalog)을 연 다음 Esc로 닫고 한국어로 바꾸면 닫았던 창이 다시 나타났다. 한국어 화면과 영어 화면이 같은 창을 따로 열어 둔 탓이었다. 지금은 화면에 보이는 언어에서만 상세 창을 연다. 로컬에서 같은 순서로 다시 확인했을 때 한국어 목록에는 '가입 없이'가 켜져 있었고 결과는 110개였다. 상세 창은 다시 뜨지 않았다.
+영어로 [Zero Width Shortener 상세 창](https://keyqed.github.io/uiuxprogramming/shortener/?lang=en&sort=name&login=no-account&service=zws#catalog)을 연 다음 Esc로 닫고 한국어로 바꾸면 닫았던 창이 다시 나타났다. 한국어 화면과 영어 화면이 같은 창을 따로 열어 둔 탓이었다. 지금은 화면에 보이는 언어에서만 상세 창을 연다. [수정본 abaa1e1 배포](https://github.com/keyqed/uiuxprogramming/actions/runs/48913807313) 후 390 x 844 화면에서 같은 순서로 다시 확인했다. 한국어 목록에 '가입 없이'가 켜져 있었고 결과는 110개였다. 상세 창은 다시 뜨지 않았다.
+
+배포한 뒤 위 표의 네 가지 조작도 다시 확인했다. Chrome에서 첫 화면부터 Bitly까지 이동해 상세 창을 새로고침하고, '닫기'에서 Shift+Tab을 눌러 'Bitly 사이트 열기'로 갔다. Tab을 누르면 '닫기'로, Esc를 누르면 목록의 Bitly로 돌아왔다.
 
 ## 남은 확인
 

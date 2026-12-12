@@ -1233,13 +1233,17 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     $('activeFilters').innerHTML=extra.map(entry=>`<button type="button" class="is-applied" data-remove-filter="${escape(entry.key)}" data-value="${escape(entry.value)}" title="${escape(entry.label)}" aria-label="${escape(entry.label+' '+t('unselect'))}">${icon(entry.key==='features'?featureIcons[entry.value]:glyphs[entry.key])}${escape(entry.key==='features'?entry.label:filterValue(entry.key,entry.value))}${icon('close')}</button>`).join('')+(entries.length?`<button type="button" class="icon-button reset-filters" data-reset-filters aria-label="${escape(t('reset'))}" title="${escape(t('reset'))}">${icon('filter_alt_off')}</button>`:'');
     for (const button of pageBody.querySelectorAll('[data-quick]')) button.setAttribute('aria-pressed',String(button.dataset.quick==='login'?f.login==='no-account':button.dataset.quick==='free'?f.pricing==='free':f.siteAds==='no' && f.redirectAds==='no'));
   }
-  function render() {
+  function render(restoreServiceId) {
     hideFactTooltip();
     const ranks=rankMap();let list=services.filter(service=>matches(service));
     list.sort((a,b)=>{
       if (state.sort==='flames') return savedMetric(b.id).flames-savedMetric(a.id).flames || a.name.localeCompare(b.name,'en');
       return a.name.localeCompare(b.name,'en');
     });
+    if (restoreServiceId) {
+      const index = list.findIndex(service => service.id === restoreServiceId);
+      if (index >= state.visible) state.visible = Math.ceil((index + 1) / 12) * 12;
+    }
     visibleServices=list;
     $('serviceGrid').innerHTML=list.slice(0,state.visible).map(service=>card(service,ranks)).join('');
     $('emptyState').hidden=!!list.length;$('resultCount').textContent=list.length;
@@ -1392,14 +1396,18 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   }
   const dialogOpeners = new WeakMap();
 
-  function openDialog(id, opener) {
+  function serviceLink(id) {
+    return $('serviceGrid').querySelector(`[data-details="${CSS.escape(id)}"]`);
+  }
+
+  function openDialog(id, opener, restored = false) {
     const dialog = $(id);
     if (!dialog || dialog.open) return;
     closeChoices();
     if (id === 'filterDialog') fillFilterForm(state.filters);
     const heading = $(dialog.getAttribute('aria-labelledby'));
     const fallback = id === 'detailsDialog' ? $('serviceSearch') : document.activeElement;
-    dialogOpeners.set(dialog, opener ?? fallback);
+    dialogOpeners.set(dialog, {opener: opener ?? fallback, restored});
     dialog.showModal();
     heading?.focus({preventScroll:true});
     syncModalState();
@@ -1420,7 +1428,8 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     const features=service.features.length?`<div class="detail-feature-row"><span class="detail-label">${icon('extension')}${escape(t('features'))}</span><div class="detail-features">${service.features.map(key=>detailValue(featureIcons[key],t('feature_'+key),'detail-feature')).join('')}</div></div>`:'';
     $('detailBody').innerHTML=`<dl class="detail-table">${rows.join('')}</dl>${features}`;
     $('detailActions').innerHTML=voteButton(service)+visitButton(service,true);updateVotes();
-    const url=new URL(location.href);url.searchParams.set('service',id);history.replaceState(history.state,'',url);window.llnkNavigation?.remember();openDialog('detailsDialog',opener);
+    const url=new URL(location.href);url.searchParams.set('service',id);history.replaceState(history.state,'',url);window.llnkNavigation?.remember();
+    openDialog('detailsDialog', opener ?? serviceLink(id), !opener);
   }
   async function api(payload) {
     return window.ringklDirectoryStore.request(payload, boot);
@@ -1497,7 +1506,7 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   for (const dialog of pageBody.querySelectorAll('dialog')) {
     dialog.addEventListener('click',event=>{if (event.target!==dialog) return;const r=dialog.getBoundingClientRect();if (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) dialog.close();});
     dialog.addEventListener('close', () => {
-      const opener = dialogOpeners.get(dialog);
+      const {opener, restored} = dialogOpeners.get(dialog) ?? {};
       dialogOpeners.delete(dialog);
       closeChoices();
       syncModalState();
@@ -1510,8 +1519,9 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
       if (pageBody === document.body && !pageBody.querySelector('dialog[open]')) {
         const serviceId = opener?.dataset.details;
         const returnTo = opener?.isConnected ? opener :
-          (serviceId && $('serviceGrid').querySelector(`[data-details="${CSS.escape(serviceId)}"]`)) || $('serviceSearch');
+          (serviceId && serviceLink(serviceId)) || $('serviceSearch');
         returnTo?.focus({preventScroll:true});
+        if (restored && returnTo?.dataset.details) returnTo.scrollIntoView({block:'center'});
       }
     });
   }
@@ -1607,5 +1617,10 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     state.filters.features=(restored.get('features') || '').split(',').filter(value=>allowedFeatures.includes(value));
     hideFactTooltip();paintTheme();render();updateChromeHeight();
   });
-  enhanceFilterChoices();paintTheme();render();updateChromeHeight();if (params.get('service')) openDetails(params.get('service'));
+  const restoredServiceId = params.get('service');
+  enhanceFilterChoices();
+  paintTheme();
+  render(restoredServiceId);
+  updateChromeHeight();
+  if (restoredServiceId) openDetails(restoredServiceId);
 })();

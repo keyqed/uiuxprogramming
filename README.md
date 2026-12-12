@@ -14,4 +14,6 @@ https://keyqed.github.io/uiuxprogramming/
 
 상세 창을 열어 둔 채 새로고침해도 보고 있던 서비스를 이어서 살펴볼 수 있다. 이름순으로 정렬하고 '가입 없이'를 켠 뒤 목록 아래쪽의 Zero Width Shortener를 열어 보면 차이가 잘 보인다. 새로고침하고 Esc를 누르면 서비스 이름과 가입 조건이 함께 보인다. 평소처럼 열고 닫을 때는 목록이 움직이지 않는다.
 
+영어로 상세 주소를 바로 열었다가 창을 닫고 한국어로 바꿔도, 닫았던 창이 다시 뜨지 않게 고쳤다.
+
 [수정 전 화면](evidence/final/before.jpg) / [수정 후 화면](evidence/final/after.jpg) / [최종 점검표](evidence/final/checklist.md)

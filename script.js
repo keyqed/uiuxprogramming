@@ -429,7 +429,7 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
         if (!reducedMotion.matches && !languageChange) await document.body.animate([{transform:`translateY(${view === 'directory' ? 40 : -40}px)`,opacity:0},{transform:'none',opacity:1}],{duration:300,easing:'ease-out'}).finished;
       }
       const focus = document.querySelector('main');
-      if (focus) {focus.tabIndex = -1;focus.focus({preventScroll:true});}
+      if (focus && !document.querySelector('dialog[open]')) {focus.tabIndex = -1;focus.focus({preventScroll:true});}
     } catch (_) {
       history.replaceState({llnkView:previous.view},'',previous.url);
       if (document.body !== previous.body) await show(previous,new URL(previous.url));
@@ -1607,6 +1607,13 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
   }
   if ('ResizeObserver' in window) {const observer=new ResizeObserver(updateChromeHeight);observer.observe(header);observer.observe(sticky);}
   else activeListen(window,'resize',updateChromeHeight);
+  function restoreDirectory(serviceId) {
+    render(serviceId);
+    updateChromeHeight();
+    if (serviceId && !pageBody.hidden && lang === window.llnkPreferences.language) {
+      openDetails(serviceId);
+    }
+  }
   document.addEventListener('llnk:viewchange',()=>{
     if(document.body!==pageBody)return;
     const restored=new URL(location.href).searchParams;
@@ -1615,12 +1622,10 @@ window.ringklInitReportForm = (pageBody, api, lang) => {
     state.sort=['flames','name'].includes(restored.get('sort'))?restored.get('sort'):'flames';
     for(const name of Object.keys(defaults()))if(name!=='features')state.filters[name]=restored.get(name) || '';
     state.filters.features=(restored.get('features') || '').split(',').filter(value=>allowedFeatures.includes(value));
-    hideFactTooltip();paintTheme();render();updateChromeHeight();
+    paintTheme();
+    restoreDirectory(restored.get('service'));
   });
-  const restoredServiceId = params.get('service');
   enhanceFilterChoices();
   paintTheme();
-  render(restoredServiceId);
-  updateChromeHeight();
-  if (restoredServiceId) openDetails(restoredServiceId);
+  restoreDirectory(params.get('service'));
 })();

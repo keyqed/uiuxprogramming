@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>작은 화면에서 가입 조건 비교하기 - 링클</title>
+  <style>
+    body{margin:0 auto;max-width:782px;padding:20px 12px 36px;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}
+    h1{font-size:1.35rem;margin:0}
+    h2{font-size:1rem;margin:0 0 8px}
+    p{margin:8px 0 20px}
+    main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:24px}
+    img,iframe{display:block;width:100%;max-width:375px;border:0}
+    a{color:inherit;text-underline-offset:3px}
+  </style>
+</head>
+<body>
+  <h1>작은 화면에서 가입 조건 비교하기</h1>
+  <p>예전에는 사람 모양 아이콘을 눌러야 가입 없이 쓸 수 있는 곳을 볼 수 있었습니다. 지금은 필터 이름을 그대로 표시합니다. 수정 후 화면에서 '가입 없이'를 눌러 선택을 해제하고 결과 수를 비교해 보세요.</p>
+  <main>
+    <section>
+      <h2>수정 전 화면</h2>
+      <img src="mobile.jpg" alt="가입 조건과 요금, 광고 필터가 아이콘으로만 표시됐던 목록">
+    </section>
+    <section>
+      <h2>수정 후 화면 (직접 조작 가능)</h2>
+      <iframe title="가입 없이 이용할 수 있는 서비스 목록" height="812" src="../../shortener/?lang=ko&amp;login=no-account#catalog"></iframe>
+    </section>
+  </main>
+  <p><a href="../../">링클 첫 화면으로 가기</a></p>
+</body>
+</html>

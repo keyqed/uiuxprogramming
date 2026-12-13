@@ -281,13 +281,13 @@ main{padding-bottom:40px}
  .choice-trigger>.icon{font-size:17px;width:17px;height:17px}
  .sort-controls{gap:10px}.sort-controls>.icon-button{width:36px;height:36px;min-height:36px}
  .choice-menu{min-width:205px}
- .results-toolbar{gap:12px;min-height:76px;padding-block:18px}
+ .results-toolbar{flex-direction:column;align-items:stretch;gap:10px;min-height:0;padding-block:12px}
  .results-heading{gap:8px}.results-heading h1{font-size:14px;gap:6px;letter-spacing:-.3px}
  .results-heading h1>span{min-width:22px;min-height:21px;font-size:10px;padding-inline:4px}
- .filter-strip{gap:8px}.filter-strip>[data-quick]{width:36px;height:36px;min-height:36px;padding:0;flex:none}
- .filter-strip .quick-label{display:none}.filter-strip .icon{width:18px;height:18px;font-size:18px}
+ .filter-strip{gap:8px;flex:auto;justify-content:flex-start}.filter-strip>[data-quick]{min-height:40px;padding:6px 4px;flex:1 0 max-content;font-size:12px}
+ .filter-strip>[data-quick]>.icon{display:none}
  .active-filters>button{font-size:10px;min-height:32px;padding:6px 8px}
- .active-filters .reset-filters{width:32px;height:32px;min-height:32px;padding:0}
+ .active-filters .reset-filters{width:40px;height:40px;min-height:40px;padding:0}
  .list-heading,.service-row{grid-template-columns:22px minmax(0,1fr) 60px 36px;column-gap:10px;padding-inline:12px}
  .list-heading{min-height:36px;font-size:10px}
  .list-heading>span:nth-child(n+3):nth-child(-n+5){display:none}
@@ -319,7 +319,7 @@ main{padding-bottom:40px}
  .category-choice .choice-symbol{display:none}
  .choice-trigger{padding-inline:7px;gap:4px}.sort-controls{gap:8px}
  .results-toolbar{gap:8px}.results-heading{gap:6px}.results-heading h1{font-size:13px;gap:4px}
- .filter-strip{gap:6px}.filter-strip>[data-quick]{width:34px;height:34px;min-height:34px}
+ .filter-strip{gap:6px}.filter-strip>[data-quick]{font-size:11px}
  .list-heading,.service-row{padding-inline:9px;column-gap:8px;grid-template-columns:20px minmax(0,1fr) 56px 34px}
  .vote-button{width:56px}.visit-button{width:34px}.row-facts{gap:6px 10px}
  .detail-table dt{gap:6px}.detail-table dt>.icon{width:16px;height:16px;font-size:16px}
